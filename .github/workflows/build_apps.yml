@@ -23,8 +23,10 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Verify pre-installed Android SDK & accept licenses
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
 
       - name: Install dependencies
         run: npm install
@@ -32,7 +34,7 @@ jobs:
       - name: Add Android platform, app icons, and patch manifest
         run: |
           if [ ! -d "android" ]; then npx cap add android; fi
-          npx capacitor-assets generate --android
+          npx capacitor-assets generate --android --iconBackgroundColor '#0f172a' --splashBackgroundColor '#0f172a'
           node scripts/configure_android.mjs
           npx cap sync android
 
@@ -51,6 +53,8 @@ jobs:
 
   build-windows-exe:
     runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -59,6 +63,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+
+      - name: Enable symlink support for electron-builder
+        shell: powershell
+        run: |
+          Set-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock" -Name "AllowDevelopmentWithoutDevLicense" -Value 1
 
       - name: Install dependencies
         run: npm install

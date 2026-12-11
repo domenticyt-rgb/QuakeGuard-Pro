@@ -1,41 +1,56 @@
 /*
- * QuakeGuard Pro - Ultra-Compact Wall-Mounted Detector (ESP32 + MPU6050)
+ * QuakeGuard Pro - Ultra-Compact Wall-Mounted Detector
+ * Supports: ESP32-C3 SuperMini, ESP32 DevKit V1, AND budget ESP8266 (Wemos D1 Mini / NodeMCU)!
  *
  * No manual IP needed!
  *   1) Advertises mDNS hostname "http://quakeguard.local/status" for Android APK & PC App
  *      on the same Wi-Fi (CORS enabled).
- *   2) Optional Cloud Sync: set CLOUD_FIREBASE_URL to receive alerts anywhere on 4G/5G.
+ *   2) Optional Cloud Sync (FREE Google Firebase RTDB): set CLOUD_FIREBASE_URL to receive
+ *      live readings & alerts anywhere in the world on 4G/5G.
  *
  * Detects BOTH:
  *   - Earthquake vibration / shaking (deltaG via 3-axis Accelerometer)
  *   - Even slight tilt, shift, or side-to-side movement (Gyroscope + Tilt angle)
  */
 
-#include <WiFi.h>
-#include <ESPmDNS.h>
-#include <WebServer.h>
-#include <HTTPClient.h>
+#if defined(ESP8266)
+  #include <ESP8266WiFi.h>
+  #include <ESP8266mDNS.h>
+  #include <ESP8266WebServer.h>
+  #include <ESP8266HTTPClient.h>
+  #include <WiFiClientSecure.h>
+  ESP8266WebServer httpServer(80);
+  #define SDA_PIN    4   // D2 on NodeMCU / Wemos D1 Mini
+  #define SCL_PIN    5   // D1 on NodeMCU / Wemos D1 Mini
+  #define BUZZER_PIN 12  // D6
+  #define LED_PIN    13  // D7
+#else
+  #include <WiFi.h>
+  #include <ESPmDNS.h>
+  #include <WebServer.h>
+  #include <HTTPClient.h>
+  WebServer httpServer(80);
+  #if defined(CONFIG_IDF_TARGET_ESP32C3)
+    #define SDA_PIN    8
+    #define SCL_PIN    9
+    #define BUZZER_PIN 4
+    #define LED_PIN    5
+  #else
+    #define SDA_PIN    21
+    #define SCL_PIN    22
+    #define BUZZER_PIN 26
+    #define LED_PIN    27
+  #endif
+#endif
+
 #include <Wire.h>
 #include <math.h>
 
-// -------- USER CONFIG (Edit only Wi-Fi name & password; optional Cloud URL) --------
+// -------- USER CONFIG (Edit Wi-Fi name & password; paste free Firebase URL for remote access) --------
 const char* WIFI_SSID = "YOUR_WIFI_NAME";
 const char* WIFI_PASS = "YOUR_WIFI_PASSWORD";
-const char* CLOUD_FIREBASE_URL = ""; // Optional: "https://your-db.firebaseio.com/devices/wall-unit-1.json"
+const char* CLOUD_FIREBASE_URL = ""; // Free Firebase RTDB URL: "https://your-db.firebaseio.com/devices/wall-unit-1.json"
 const char* DEVICE_ID = "wall-unit-1";
-
-// -------- BOARD PINS --------
-#if defined(CONFIG_IDF_TARGET_ESP32C3)
-  #define SDA_PIN    8
-  #define SCL_PIN    9
-  #define BUZZER_PIN 4
-  #define LED_PIN    5
-#else
-  #define SDA_PIN    21
-  #define SCL_PIN    22
-  #define BUZZER_PIN 26
-  #define LED_PIN    27
-#endif
 
 const uint8_t MPU_ADDR = 0x68;
 const float ALERT_THRESHOLD_G   = 0.25f;
@@ -43,8 +58,6 @@ const float TILT_THRESHOLD_DEG  = 2.5f;
 const float GYRO_THRESHOLD_DPS  = 6.0f;
 const unsigned long CLOUD_NORMAL_MS = 2500;
 const unsigned long CLOUD_QUAKE_MS  = 300;
-
-WebServer httpServer(80);
 
 float homeAx = 0.0f, homeAy = 0.0f, homeAz = 1.0f;
 float gxBias = 0.0f, gyBias = 0.0f, gzBias = 0.0f;
@@ -145,7 +158,7 @@ void setup() {
   }
 
   if (WiFi.status() == WL_CONNECTED) {
-    MDNS.begin("quakeguard"); // Enables http://quakeguard.local/status without typing IP
+    MDNS.begin("quakeguard");
     httpServer.on("/status", HTTP_GET, handleStatus);
     httpServer.begin();
   }
@@ -153,6 +166,9 @@ void setup() {
 
 void loop() {
   httpServer.handleClient();
+#if defined(ESP8266)
+  MDNS.update();
+#endif
 
   float ax = 0, ay = 0, az = 1, gx = 0, gy = 0, gz = 0;
   if (!readMpu6050(ax, ay, az, gx, gy, gz)) {
@@ -191,7 +207,13 @@ void loop() {
     if (now - lastCloudMs >= interval) {
       lastCloudMs = now;
       HTTPClient http;
+#if defined(ESP8266)
+      WiFiClientSecure client;
+      client.setInsecure();
+      http.begin(client, CLOUD_FIREBASE_URL);
+#else
       http.begin(CLOUD_FIREBASE_URL);
+#endif
       http.addHeader("Content-Type", "application/json");
       http.setTimeout(1500);
       http.PUT(buildJsonPayload());

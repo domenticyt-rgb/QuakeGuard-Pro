@@ -31,10 +31,12 @@
     "files": [
       "desktop_main.js",
       "build/icon.png",
+      "build/icon.ico",
       "www/**/*"
     ],
     "win": {
-      "icon": "build/icon.png",
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
       "target": [
         "nsis",
         "portable"
