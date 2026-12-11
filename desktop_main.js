@@ -8,6 +8,7 @@ function createWindow() {
     minWidth: 380,
     minHeight: 560,
     title: "QuakeGuard Pro",
+    icon: path.join(__dirname, "build", "icon.png"),
     autoHideMenuBar: true,
     backgroundColor: "#0b101b",
     webPreferences: {

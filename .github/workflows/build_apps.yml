@@ -29,9 +29,10 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Add Android platform and patch manifest
+      - name: Add Android platform, app icons, and patch manifest
         run: |
           if [ ! -d "android" ]; then npx cap add android; fi
+          npx capacitor-assets generate --android
           node scripts/configure_android.mjs
           npx cap sync android
 

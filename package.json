@@ -16,6 +16,7 @@
     "@capacitor/local-notifications": "^7.0.0"
   },
   "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "^7.0.0",
     "electron": "^35.0.0",
     "electron-builder": "^25.1.8"
@@ -24,13 +25,16 @@
     "appId": "com.quakeguard.pro",
     "productName": "QuakeGuard Pro",
     "directories": {
-      "output": "dist"
+      "output": "dist",
+      "buildResources": "build"
     },
     "files": [
       "desktop_main.js",
+      "build/icon.png",
       "www/**/*"
     ],
     "win": {
+      "icon": "build/icon.png",
       "target": [
         "nsis",
         "portable"
