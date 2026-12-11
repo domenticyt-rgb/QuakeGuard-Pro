@@ -1,0 +1,7 @@
+node_modules/
+dist/
+android/
+__pycache__/
+*.pyc
+.pytest_cache/
+QuakeGuard-Pro-Android.apk

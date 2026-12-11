@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>QuakeGuard Pro — Earthquake & Motion Monitor</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="icon.svg" alt="QuakeGuard icon" />
+        <div>
+          <div class="brand-title">QuakeGuard Pro</div>
+          <div class="brand-sub">Standalone Earthquake &amp; Tilt Alert App</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="pill" id="conn-pill">
+          <span class="dot" id="hw-dot"></span>
+          <span id="hw-text">Simulation / Waiting</span>
+        </span>
+        <button type="button" class="btn btn-primary" id="notify-btn">Enable Alerts &amp; Sound</button>
+      </div>
+    </header>
+
+    <section class="safety-banner state-safe" id="safety-banner">
+      <div>
+        <span class="safety-badge" id="safety-badge">SAFE</span>
+        <h1 class="safety-title" id="safety-title">Safe (No Tremor)</h1>
+        <p class="safety-sub" id="safety-sub">All normal — monitoring wall sensor and motion thresholds.</p>
+      </div>
+
+      <div class="metrics-row">
+        <div class="metric-box">
+          <div class="metric-label">Shake (G-Force)</div>
+          <div class="metric-val" id="delta-g-val">0.00g</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Intensity Level</div>
+          <div class="metric-val" id="scale-val">1.0 (I)</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Peak / Tilt</div>
+          <div class="metric-val" id="peak-g-val">0.00g</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Live Seismograph (Vibration &amp; Motion)</h2>
+          <button type="button" class="btn" id="reset-btn">Silence / Reset</button>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="quake-canvas"></canvas>
+        </div>
+
+        <div class="meter-bar-wrap">
+          <div class="meter-bar-fill" id="meter-fill"></div>
+        </div>
+
+        <div>
+          <div class="hint-note" style="margin-bottom: 8px;">
+            Built-in Test Simulator — verify siren, phone alert, and intensity meter anytime:
+          </div>
+          <div class="sim-row">
+            <button type="button" class="btn" data-sim="low">Minor Tremor</button>
+            <button type="button" class="btn btn-warn" data-sim="moderate">Moderate Quake</button>
+            <button type="button" class="btn btn-danger" data-sim="severe">Severe Quake (Alert)</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Sensor Link (No Manual IP Needed)</h2>
+            <span class="pill" id="stream-pill">Ready</span>
+          </div>
+
+          <div class="field">
+            <label for="conn-mode">Connection Mode</label>
+            <select id="conn-mode">
+              <option value="mdns">Local Wi-Fi Auto (quakeguard.local)</option>
+              <option value="cloud">Cloud Sync (Firebase / HTTPS URL — Works Anywhere)</option>
+              <option value="demo">Offline Demo / Test Only</option>
+            </select>
+          </div>
+
+          <div class="field" id="cloud-url-wrap" style="display: none;">
+            <label for="cloud-url">Cloud Database / Sensor JSON URL</label>
+            <input id="cloud-url" type="url" placeholder="https://your-project-rtdb.firebaseio.com/devices/wall-unit-1.json" />
+          </div>
+
+          <div class="settings-grid">
+            <div class="field">
+              <label for="th-caution">Caution (g)</label>
+              <input id="th-caution" type="number" step="0.01" min="0.02" max="1" value="0.08" />
+            </div>
+            <div class="field">
+              <label for="th-alert">Alert (g)</label>
+              <input id="th-alert" type="number" step="0.01" min="0.05" max="2" value="0.25" />
+            </div>
+            <div class="field">
+              <label for="th-danger">Severe (g)</label>
+              <input id="th-danger" type="number" step="0.05" min="0.1" max="4" value="0.55" />
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" id="save-th-btn">Save Connection &amp; Sensitivity</button>
+          <div class="hint-note">
+            Note: Displays local shaking intensity (G-force &amp; tilt) at the sensor; official Richter magnitude depends on epicenter distance.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Tremor &amp; Motion Log</h2>
+          </div>
+          <div class="events-list" id="events-list">
+            <p class="empty-note">No significant tremors or shifts recorded yet.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
